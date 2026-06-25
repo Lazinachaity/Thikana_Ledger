@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thikana — Building Ledger</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink:        #1A1A1A;
+      --ink-muted:  #6B6B6B;
+      --paper:      #F8F7F4;
+      --surface:    #EDEDEA;
+      --rule:       #D8D7D3;
+      --teal:       #2D7D6F;
+      --teal-light: #E8F4F2;
+      --teal-mid:   #3D9E8E;
+      --amber:      #D4820A;
+      --amber-bg:   #FEF4E4;
+      --green:      #1E7A4E;
+      --green-bg:   #E8F5EE;
+      --red:        #C0392B;
+      --red-bg:     #FDEAEA;
+      --blue:       #1A5FAB;
+      --blue-bg:    #E8F0FA;
+      --mono:       'IBM Plex Mono', monospace;
+      --sans:       'Inter', sans-serif;
+    }
+    body { font-family: var(--sans); background: var(--paper); color: var(--ink); min-height: 100vh; }
+
+    /* ─── HEADER ─── */
+    header {
+      border-bottom: 2px solid var(--ink);
+      padding: 20px 32px 16px;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+    }
+    .header-brand { display: flex; flex-direction: column; gap: 2px; }
+    .header-brand h1 { font-family: var(--mono); font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+    .header-brand h1 span { color: var(--teal); }
+    .header-brand p { font-size: 11px; color: var(--ink-muted); font-family: var(--mono); letter-spacing: 0.5px; text-transform: uppercase; }
+    .header-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .period-select {
+      font-family: var(--mono); font-size: 13px; font-weight: 500;
+      padding: 6px 12px; border: 1.5px solid var(--ink); background: var(--paper);
+      border-radius: 4px; cursor: pointer; color: var(--ink); outline: none;
+      appearance: none; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%231A1A1A'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px;
+    }
+
+    /* ─── TABS ─── */
+    .tabs {
+      display: flex; border-bottom: 1.5px solid var(--rule);
+      padding: 0 32px; background: var(--paper); position: sticky; top: 0; z-index: 10;
+    }
+    .tab-btn {
+      font-family: var(--sans); font-size: 13px; font-weight: 500;
+      padding: 14px 20px 12px; border: none; background: none; cursor: pointer;
+      color: var(--ink-muted); border-bottom: 2.5px solid transparent; margin-bottom: -1.5px;
+      transition: color 0.15s, border-color 0.15s; letter-spacing: 0.2px;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active { color: var(--teal); border-bottom-color: var(--teal); font-weight: 600; }
+
+    /* ─── CONTENT ─── */
+    .content { padding: 28px 32px 60px; max-width: 1200px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ─── SECTION HEADING ─── */
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid var(--rule);
+    }
+    .section-head h2 { font-family: var(--mono); font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 1.5px; color: var(--ink-muted); }
+    .section-head-actions { display: flex; gap: 8px; align-items: center; }
+
+    /* ─── BUTTONS ─── */
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600;
+      padding: 7px 16px; border-radius: 4px; border: none; cursor: pointer;
+      transition: background 0.15s, transform 0.1s; letter-spacing: 0.3px; white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--teal); color: #fff; }
+    .btn-primary:hover { background: var(--teal-mid); }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-amber:hover { background: #b8700a; }
+    .btn-outline { background: none; color: var(--teal); border: 1.5px solid var(--teal); }
+    .btn-outline:hover { background: var(--teal-light); }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-blue:hover { background: #154d8e; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-danger:hover { background: #a53020; }
+    .btn-sm { padding: 5px 10px; font-size: 11px; }
+
+    /* ─── SUMMARY BAR ─── */
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      margin-bottom: 24px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1.5px solid var(--rule);
+    }
+    .sum-card {
+      padding: 18px 22px;
+      display: flex; flex-direction: column; gap: 6px;
+      border-right: 1.5px solid var(--rule);
+      background: #fff;
+    }
+    .sum-card:last-child { border-right: none; }
+    .sum-card .label {
+      font-family: var(--mono); font-size: 10px; text-transform: uppercase;
+      letter-spacing: 1.2px; font-weight: 500; color: var(--ink-muted);
+    }
+    .sum-card .value { font-family: var(--mono); font-size: 28px; font-weight: 600; line-height: 1; color: var(--ink); }
+    .sum-card.sc-total   { background: var(--surface); }
+    .sum-card.sc-total .value   { color: var(--ink); }
+    .sum-card.sc-service { background: #F0FAF5; }
+    .sum-card.sc-service .value { color: var(--green); }
+    .sum-card.sc-gas     { background: #EFF4FC; }
+    .sum-card.sc-gas .value     { color: var(--blue); }
+    .sum-card.sc-due     { background: #FDF2F0; }
+    .sum-card.sc-due .value     { color: var(--red); }
+
+    /* ─── SAVINGS STRIP ─── */
+    .savings-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+      margin-bottom: 24px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid var(--ink);
+    }
+    .sav-card {
+      padding: 16px 22px;
+      display: flex; flex-direction: column; gap: 5px;
+      border-right: 1.5px solid rgba(0,0,0,0.08);
+    }
+    .sav-card:last-child { border-right: none; }
+    .sav-card .label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--ink-muted); font-weight: 500; }
+    .sav-card .value { font-family: var(--mono); font-size: 22px; font-weight: 600; }
+    .sav-card.sc-income  { background: var(--green-bg); }
+    .sav-card.sc-income .value { color: var(--green); }
+    .sav-card.sc-expense { background: var(--red-bg); }
+    .sav-card.sc-expense .value { color: var(--red); }
+    .sav-card.sc-net     { background: var(--surface); border: 1.5px solid var(--rule); border-radius: 0; }
+    .sav-card.sc-net .value { color: var(--ink); }
+    .sav-card.sc-net .value.positive { color: var(--green); }
+    .sav-card.sc-net .value.negative { color: var(--red); }
+    .sav-card .sub { font-family: var(--sans); font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+
+    /* ─── CUMULATIVE SAVINGS ─── */
+    .cumulative-bar {
+      margin-bottom: 24px;
+      padding: 16px 20px;
+      background: var(--ink);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      flex-wrap: wrap;
+    }
+    .cumulative-bar .c-label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: rgba(255,255,255,0.55); margin-bottom: 6px; }
+    .cumulative-bar .c-val   { font-family: var(--mono); font-size: 24px; font-weight: 600; color: #fff; }
+    .cumulative-bar .c-note  { font-family: var(--sans); font-size: 11px; color: rgba(255,255,255,0.45); margin-top: 6px; }
+    .carryover-input-wrap { display: flex; align-items: center; gap: 8px; }
+    .carryover-currency { font-family: var(--mono); font-size: 20px; font-weight: 600; color: rgba(255,255,255,0.7); }
+    .carryover-input {
+      font-family: var(--mono); font-size: 20px; font-weight: 600; color: #fff;
+      background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.3);
+      border-radius: 5px; padding: 5px 10px; width: 160px; outline: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .carryover-input:focus { border-color: #fff; background: rgba(255,255,255,0.16); }
+    .carryover-edit-tag {
+      font-family: var(--sans); font-size: 9px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.5px; color: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.3);
+      padding: 1px 6px; border-radius: 20px; margin-left: 6px;
+    }
+
+    /* ─── LEDGER TABLE ─── */
+    .ledger-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
+    .ledger-table thead tr { border-bottom: 2px solid var(--ink); }
+    .ledger-table th {
+      text-align: left; padding: 8px 12px;
+      font-size: 10px; font-weight: 500; text-transform: uppercase;
+      letter-spacing: 1.2px; color: var(--ink-muted); white-space: nowrap;
+    }
+    .ledger-table th:first-child { padding-left: 0; }
+    .ledger-table tbody tr { border-bottom: 1px solid var(--rule); transition: background 0.1s; }
+    .ledger-table tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
+    .ledger-table tbody tr:hover { background: var(--teal-light); }
+    .ledger-table td { padding: 10px 12px; vertical-align: middle; }
+    .ledger-table td:first-child { padding-left: 0; }
+    .ledger-table tfoot td { padding: 12px; font-family: var(--mono); }
+    .flat-num { font-weight: 600; font-size: 13px; letter-spacing: 0.5px; color: var(--teal); min-width: 48px; display: inline-block; }
+    .owner-name { font-family: var(--sans); font-size: 13px; font-weight: 500; cursor: pointer; transition: color 0.15s; }
+    .owner-name:hover { color: var(--teal); }
+    .owner-name-input { font-family: var(--sans); font-size: 13px; border: 1.5px solid var(--teal); border-radius: 3px; padding: 3px 7px; outline: none; background: #fff; width: 170px; }
+
+    /* ─── SERVICE CHARGE CELL ─── */
+    .service-cell { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .service-fixed { font-family: var(--mono); font-size: 11px; color: var(--green); background: var(--green-bg); padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+
+    /* ─── GAS BILL CELL ─── */
+    .gas-cell { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .gas-amount-input {
+      font-family: var(--mono); font-size: 12px; width: 80px;
+      padding: 4px 7px; border: 1.5px solid var(--rule); border-radius: 3px;
+      outline: none; background: var(--paper); transition: border-color 0.15s;
+    }
+    .gas-amount-input:focus { border-color: var(--teal); }
+
+    /* ─── PAYMENT TOGGLES ─── */
+    .pay-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+    .toggle-box {
+      width: 20px; height: 20px; border: 1.5px solid var(--rule); border-radius: 3px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, border-color 0.15s; font-size: 11px; flex-shrink: 0;
+    }
+    .pay-toggle.paid .toggle-box   { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    .pay-toggle.unpaid .toggle-box { background: var(--red-bg);   border-color: var(--red);   color: var(--red); }
+    .status-pill {
+      display: inline-block; font-family: var(--sans); font-size: 10px; font-weight: 600;
+      padding: 2px 8px; border-radius: 20px; letter-spacing: 0.4px; text-transform: uppercase;
+    }
+    .pill-clear   { background: var(--green-bg); color: var(--green); }
+    .pill-due     { background: var(--amber-bg); color: var(--amber); }
+    .pill-overdue { background: var(--red-bg);   color: var(--red); }
+
+    /* ─── MODAL ─── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35);
+      z-index: 100; align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--paper); border: 2px solid var(--ink); border-radius: 6px;
+      width: 480px; max-width: 94vw; max-height: 85vh; overflow-y: auto;
+    }
+    .modal-header {
+      padding: 18px 22px 14px; border-bottom: 1.5px solid var(--rule);
+      display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--paper); z-index: 2;
+    }
+    .modal-header h3 { font-family: var(--mono); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .modal-header h3 .badge { background: var(--amber-bg); color: var(--amber); font-size: 11px; padding: 2px 8px; border-radius: 20px; }
+    .modal-close { background: none; border: none; cursor: pointer; font-size: 18px; color: var(--ink-muted); line-height: 1; padding: 2px 4px; }
+    .modal-close:hover { color: var(--ink); }
+    .modal-body { padding: 16px 22px 20px; }
+    .due-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+    .due-item:last-child { border-bottom: none; }
+    .due-flat { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--teal); min-width: 50px; }
+    .due-name { font-size: 13px; font-weight: 500; flex: 1; padding: 0 10px; }
+    .due-tags { display: flex; gap: 6px; }
+    .due-tag { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.3px; }
+    .tag-service { background: var(--amber-bg); color: var(--amber); }
+    .tag-gas     { background: var(--red-bg);   color: var(--red); }
+    .no-due { text-align: center; padding: 32px 0; color: var(--green); font-family: var(--mono); font-size: 13px; }
+    .no-due::before { display: block; font-size: 28px; margin-bottom: 8px; content: '✓'; }
+
+    /* ─── EXPENSE TAB ─── */
+    .expense-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-bottom: 28px; }
+    .expense-card { background: #fff; border: 1.5px solid var(--rule); border-radius: 6px; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s; }
+    .expense-card:hover { border-color: var(--teal); box-shadow: 0 2px 8px rgba(45,125,111,0.08); }
+    .expense-card-head { padding: 12px 14px 10px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; }
+    .expense-card-head .sector-name { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+    .sector-icon { width: 26px; height: 26px; border-radius: 4px; background: var(--teal-light); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+    .expense-entries { padding: 8px 14px; min-height: 50px; }
+    .expense-entry { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: 12px; }
+    .expense-entry:last-child { border-bottom: none; }
+    .entry-desc { color: var(--ink-muted); flex: 1; margin-right: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--sans); font-size: 12px; }
+    .entry-amount { font-weight: 600; color: var(--ink); white-space: nowrap; }
+    .entry-del { background: none; border: none; color: var(--rule); cursor: pointer; font-size: 14px; padding: 0 0 0 6px; line-height: 1; transition: color 0.1s; }
+    .entry-del:hover { color: var(--red); }
+    .expense-card-foot { padding: 8px 14px 10px; border-top: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.015); }
+    .card-total-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--ink-muted); }
+    .card-total-val { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--teal); }
+    .add-entry-row { display: flex; gap: 6px; padding: 6px 14px 10px; align-items: center; }
+    .add-entry-row input { font-family: var(--sans); font-size: 12px; padding: 5px 8px; border: 1.5px solid var(--rule); border-radius: 3px; outline: none; background: var(--paper); transition: border-color 0.15s; }
+    .add-entry-row input:focus { border-color: var(--teal); }
+    .add-entry-row .inp-desc { flex: 1; min-width: 0; }
+    .add-entry-row .inp-amount { width: 80px; }
+    .sector-del-btn { background: none; border: none; cursor: pointer; color: var(--rule); font-size: 15px; transition: color 0.1s; padding: 2px; }
+    .sector-del-btn:hover { color: var(--red); }
+    .add-sector-row { display: flex; gap: 10px; align-items: center; margin-bottom: 28px; padding: 14px 18px; background: var(--surface); border-radius: 6px; border: 1.5px dashed var(--rule); }
+    .add-sector-row input { font-family: var(--sans); font-size: 13px; padding: 7px 11px; border: 1.5px solid var(--rule); border-radius: 4px; outline: none; background: var(--paper); flex: 1; transition: border-color 0.15s; }
+    .add-sector-row input:focus { border-color: var(--teal); }
+    .emoji-pick { font-size: 13px; padding: 7px 11px; border: 1.5px solid var(--rule); border-radius: 4px; background: var(--paper); cursor: pointer; outline: none; }
+    .grand-total-row { display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 16px 20px; background: var(--ink); border-radius: 6px; margin-top: 8px; }
+    .grand-total-row .label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: rgba(255,255,255,0.55); }
+    .grand-total-row .val { font-family: var(--mono); font-size: 22px; font-weight: 600; color: #fff; }
+
+    /* ─── PDF MODAL ─── */
+    .pdf-modal-inner { width: 600px; }
+    .pdf-preview { padding: 16px 22px; }
+    .pdf-section-title { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-muted); margin: 16px 0 8px; border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
+    .pdf-entry-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; border-bottom: 1px solid var(--rule); }
+    .pdf-entry-row:last-child { border-bottom: none; }
+    .pdf-entry-desc { color: var(--ink-muted); }
+    .pdf-entry-amt { font-family: var(--mono); font-weight: 600; }
+    .pdf-subtotal { display: flex; justify-content: flex-end; gap: 16px; padding: 6px 0; font-family: var(--mono); font-size: 12px; color: var(--teal); font-weight: 600; border-top: 1px solid var(--rule); margin-top: 4px; }
+    .pdf-grand { display: flex; justify-content: space-between; padding: 10px 0 0; font-family: var(--mono); font-weight: 600; font-size: 14px; border-top: 2px solid var(--ink); margin-top: 8px; }
+
+    /* ─── TOAST ─── */
+    .toast-container { position: fixed; bottom: 24px; right: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 999; pointer-events: none; }
+    .toast { font-family: var(--sans); font-size: 13px; font-weight: 500; padding: 10px 16px; border-radius: 5px; background: var(--ink); color: #fff; box-shadow: 0 4px 16px rgba(0,0,0,0.15); animation: slideUp 0.2s ease; pointer-events: auto; }
+    .toast.success { background: var(--green); }
+    .toast.warn    { background: var(--amber); }
+    @keyframes slideUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+    @media (max-width: 700px) {
+      header { padding: 16px 16px 14px; }
+      .tabs  { padding: 0 16px; }
+      .content { padding: 20px 16px 60px; }
+      .summary-bar { grid-template-columns: repeat(2, 1fr); }
+      .savings-strip { grid-template-columns: 1fr; }
+      .ledger-table { font-size: 11px; }
+      .ledger-table th, .ledger-table td { padding: 7px 5px; }
+      .gas-amount-input { width: 65px; }
+      .expense-grid { grid-template-columns: 1fr; }
+      .cumulative-bar { flex-direction: column; align-items: flex-start; }
+    }
+
+    /* ─── PRINT STYLES ─── */
+    @media print {
+      body { background: #fff; }
+      header, .tabs, .section-head-actions, .add-sector-row, .add-entry-row, .sector-del-btn, .entry-del { display: none !important; }
+      .content { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-brand">
+    <h1>ঠিকানা<span> /</span> THIKANA</h1>
+    <p>Building Expense Ledger</p>
+  </div>
+  <div class="header-meta">
+    <select class="period-select" id="yearSelect"></select>
+    <select class="period-select" id="monthSelect"></select>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="owners">Flat Owners</button>
+  <button class="tab-btn" data-tab="expense">Expenses</button>
+</div>
+
+<div class="content">
+
+  <!-- ── TAB 1: FLAT OWNERS ── -->
+  <div class="tab-panel active" id="tab-owners">
+    <div class="summary-bar" id="ownerSummary"></div>
+    <div class="savings-strip" id="savingsStrip"></div>
+    <div class="cumulative-bar" id="cumulativeBar"></div>
+
+    <div class="section-head">
+      <h2>Monthly Payments</h2>
+      <div class="section-head-actions">
+        <button class="btn btn-amber" id="dueBtn">Show Due</button>
+      </div>
+    </div>
+
+    <table class="ledger-table">
+      <thead>
+        <tr>
+          <th>Flat</th>
+          <th>Owner</th>
+          <th>Service Charge</th>
+          <th>Gas Bill</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="ownersTableBody"></tbody>
+      <tfoot id="ownersTableFooter"></tfoot>
+    </table>
+  </div>
+
+  <!-- ── TAB 2: EXPENSE ── -->
+  <div class="tab-panel" id="tab-expense">
+    <div class="section-head">
+      <h2>Expense Sectors</h2>
+      <div class="section-head-actions">
+        <button class="btn btn-primary" id="excelBtn">⬇ Export Excel</button>
+        <button class="btn btn-blue" id="pdfBtn">⬇ Export PDF</button>
+      </div>
+    </div>
+
+    <div class="add-sector-row">
+      <select class="emoji-pick" id="sectorEmoji">
+        <option>🏗️</option><option>💡</option><option>🛗</option><option>🔒</option>
+        <option>🧹</option><option>🌿</option><option>🔧</option><option>💧</option>
+        <option>📦</option><option>🎛️</option><option>🚗</option><option>🐕</option>
+      </select>
+      <input type="text" id="sectorNameInput" placeholder="New sector name (e.g. Plumbing, Painting…)" maxlength="40" />
+      <button class="btn btn-primary" id="addSectorBtn">+ Add Sector</button>
+    </div>
+
+    <div class="expense-grid" id="expenseGrid"></div>
+
+    <div class="section-head" style="margin-top:8px;">
+      <h2>Full Expense List</h2>
+    </div>
+    <div id="expenseListTable" style="margin-bottom:20px;"></div>
+
+    <div class="grand-total-row">
+      <span class="label">Total Expenses</span>
+      <span class="val" id="grandTotal">৳ 0</span>
+    </div>
+  </div>
+</div>
+
+<!-- DUE MODAL -->
+<div class="modal-overlay" id="dueModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Due Payments <span class="badge" id="dueCount">0</span></h3>
+      <button class="modal-close" id="closeModal">✕</button>
+    </div>
+    <div class="modal-body" id="dueModalBody"></div>
+  </div>
+</div>
+
+<!-- PDF MODAL -->
+<div class="modal-overlay" id="pdfModal">
+  <div class="modal pdf-modal-inner">
+    <div class="modal-header">
+      <h3 id="pdfModalTitle">Expense Report</h3>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-blue btn-sm" id="printBtn">🖨 Print / Save PDF</button>
+        <button class="modal-close" id="closePdfModal">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="pdfModalBody"></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  CONSTANTS & STORAGE
+// ══════════════════════════════════════════
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const SERVICE_CHARGE = 5000;
+
+// ROWS defines what's displayed/tracked. Most flats are 1 row = 1 unit.
+// 8A and 8B share the same owner, so they're combined into a single row
+// representing 2 units (service charge = 2x, but one shared gas/payment entry).
+const ROWS = [
+  { code: "1A",      key: "1A",  units: 1 },
+  { code: "1B",      key: "1B",  units: 1 },
+  { code: "2A",      key: "2A",  units: 1 },
+  { code: "2B",      key: "2B",  units: 1 },
+  { code: "3A",      key: "3A",  units: 1 },
+  { code: "3B",      key: "3B",  units: 1 },
+  { code: "4A",      key: "4A",  units: 1 },
+  { code: "4B",      key: "4B",  units: 1 },
+  { code: "5A",      key: "5A",  units: 1 },
+  { code: "5B",      key: "5B",  units: 1 },
+  { code: "6A",      key: "6A",  units: 1 },
+  { code: "6B",      key: "6B",  units: 1 },
+  { code: "7A",      key: "7A",  units: 1 },
+  { code: "7B",      key: "7B",  units: 1 },
+  { code: "8(A&B)",  key: "8AB", units: 2 },
+];
+const ROW_KEYS = ROWS.map(r => r.key);
+
+const DEFAULT_OWNERS = {
+  "1A": "Mrs. Shopna",
+  "1B": "Mr. Golam Ashik",
+  "2A": "Mr. Zillur",
+  "2B": "Mr. Taibur Rahman",
+  "3A": "Mr. Tanzim Afdol",
+  "3B": "Mr. Mahi",
+  "4A": "Mr. Shyamol Majumdar",
+  "4B": "Mrs. Dipty Rani Paul",
+  "5A": "Mrs. Shamima Nargis",
+  "5B": "Md. Siddiqur Rahman Saiful",
+  "6A": "Mr. Ali Karim",
+  "6B": "Md. Mijanur Rahman",
+  "7A": "Mr. Meftahur Rahman",
+  "7B": "Mrs. Jhumur Paul",
+  "8AB": "Mr. Sunil Kumar Das"
+};
+
+const DEFAULT_SECTORS = [
+  { id:"s1", name:"Guard / Security", icon:"🔒" },
+  { id:"s2", name:"Lift",             icon:"🛗" },
+  { id:"s3", name:"Cleaning",         icon:"🧹" },
+  { id:"s4", name:"Generator",        icon:"💡" },
+  { id:"s5", name:"Gardening",        icon:"🌿" },
+];
+
+function load(key, fb) { try { const v=localStorage.getItem(key); return v?JSON.parse(v):fb; } catch { return fb; } }
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+// ── Migration 1: old data saved as "1A-Owner Name" style keys -> plain codes
+function migrateLongFlatKeys() {
+  const prefixes = ["thikana_pay_", "thikana_gas_"];
+  const knownLooseCodes = [...ROW_KEYS, "8A", "8B"];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key || !prefixes.some(p => key.startsWith(p))) continue;
+    try {
+      const obj = JSON.parse(localStorage.getItem(key));
+      if (!obj || typeof obj !== "object") continue;
+      let changed = false;
+      const newObj = {};
+      Object.keys(obj).forEach(k => {
+        const shortCode = k.split("-")[0].trim();
+        if (knownLooseCodes.includes(shortCode)) {
+          newObj[shortCode] = obj[k];
+          if (shortCode !== k) changed = true;
+        } else {
+          newObj[k] = obj[k];
+        }
+      });
+      if (changed) localStorage.setItem(key, JSON.stringify(newObj));
+    } catch {}
+  }
+}
+migrateLongFlatKeys();
+
+// ── Migration 2: merge any pre-existing separate "8A"/"8B" entries into "8AB"
+function migrate8AB() {
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key) continue;
+    if (key.startsWith("thikana_pay_")) {
+      try {
+        const obj = JSON.parse(localStorage.getItem(key)) || {};
+        if ((obj["8A"] || obj["8B"]) && !obj["8AB"]) {
+          const a = obj["8A"] || {}, b = obj["8B"] || {};
+          obj["8AB"] = { service: !!(a.service && b.service), gas: !!(a.gas && b.gas) };
+          delete obj["8A"]; delete obj["8B"];
+          localStorage.setItem(key, JSON.stringify(obj));
+        }
+      } catch {}
+    }
+    if (key.startsWith("thikana_gas_")) {
+      try {
+        const obj = JSON.parse(localStorage.getItem(key)) || {};
+        if ((obj["8A"] !== undefined || obj["8B"] !== undefined) && obj["8AB"] === undefined) {
+          const a = parseFloat(obj["8A"]) || 0, b = parseFloat(obj["8B"]) || 0;
+          const sum = a + b;
+          obj["8AB"] = sum > 0 ? sum : "";
+          delete obj["8A"]; delete obj["8B"];
+          localStorage.setItem(key, JSON.stringify(obj));
+        }
+      } catch {}
+    }
+  }
+}
+migrate8AB();
+
+let currentYear  = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+let owners  = load("thikana_owners",  DEFAULT_OWNERS);
+let sectors = load("thikana_sectors", DEFAULT_SECTORS);
+
+// Sanitize owners: fill in any missing/broken entries with sane defaults
+ROWS.forEach(row => {
+  if (typeof owners[row.key] !== "string" || !owners[row.key].trim()) {
+    owners[row.key] = DEFAULT_OWNERS[row.key] || row.code;
+  }
+});
+save("thikana_owners", owners);
+
+function monthKey(y,m) {
+  const yr = y  !== undefined ? y  : currentYear;
+  const mo = m  !== undefined ? m  : currentMonth;
+  return `${yr}-${String(mo).padStart(2,'0')}`;
+}
+function getPayments(mk)      { return load(`thikana_pay_${mk}`, {}); }
+function savePayments(mk,obj) { save(`thikana_pay_${mk}`, obj); }
+function getExpenses(mk)      { return load(`thikana_exp_${mk}`, {}); }
+function saveExpenses(mk,obj) { save(`thikana_exp_${mk}`, obj); }
+function getGasAmounts(mk)      { return load(`thikana_gas_${mk}`, {}); }
+function saveGasAmounts(mk,obj) { save(`thikana_gas_${mk}`, obj); }
+
+// ══════════════════════════════════════════
+//  YEAR + MONTH SELECTORS
+// ══════════════════════════════════════════
+const yearSelect  = document.getElementById("yearSelect");
+const monthSelect = document.getElementById("monthSelect");
+const thisYear    = new Date().getFullYear();
+
+for (let y = thisYear - 5; y <= thisYear + 5; y++) {
+  const opt = document.createElement("option");
+  opt.value = y; opt.textContent = y;
+  if (y === currentYear) opt.selected = true;
+  yearSelect.appendChild(opt);
+}
+MONTHS.forEach((m, i) => {
+  const opt = document.createElement("option");
+  opt.value = i; opt.textContent = m;
+  if (i === currentMonth) opt.selected = true;
+  monthSelect.appendChild(opt);
+});
+
+yearSelect.addEventListener("change",  () => { currentYear  = parseInt(yearSelect.value);  renderAll(); });
+monthSelect.addEventListener("change", () => { currentMonth = parseInt(monthSelect.value); renderAll(); });
+
+// ══════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+// ══════════════════════════════════════════
+//  HELPER: month income / expense
+// ══════════════════════════════════════════
+function calcMonthServiceIncome(mk) {
+  const pay = getPayments(mk);
+  let total = 0;
+  ROWS.forEach(row => { if ((pay[row.key]||{}).service) total += SERVICE_CHARGE * row.units; });
+  return total;
+}
+function calcMonthGasIncome(mk) {
+  const pay = getPayments(mk);
+  const gas = getGasAmounts(mk);
+  let total = 0;
+  ROWS.forEach(row => { if ((pay[row.key]||{}).gas) total += (parseFloat(gas[row.key]) || 0); });
+  return total;
+}
+function calcMonthExpense(mk) {
+  const exp = getExpenses(mk);
+  let total = 0;
+  sectors.forEach(s => (exp[s.id] || []).forEach(e => total += (parseFloat(e.amount) || 0)));
+  return total;
+}
+// Savings basis: Service Charge collected minus Expenses (gas bill is pass-through, excluded)
+function calcMonthSavings(mk) {
+  return calcMonthServiceIncome(mk) - calcMonthExpense(mk);
+}
+
+// ══════════════════════════════════════════
+//  EDITABLE CARRY-OVER (previous month's balance)
+// ══════════════════════════════════════════
+function getCarryOverOverride(mk) {
+  const v = load(`thikana_carryover_${mk}`, null);
+  return (v === null || v === "") ? null : parseFloat(v);
+}
+function getDefaultCarryOver(year, month) {
+  let py = year, pm = month - 1;
+  if (pm < 0) { pm = 11; py -= 1; }
+  if (py < thisYear - 5) return 0;
+  const prevMk = monthKey(py, pm);
+  return getCarryOverValue(py, pm) + calcMonthSavings(prevMk);
+}
+function getCarryOverValue(year, month) {
+  const mk = monthKey(year, month);
+  const override = getCarryOverOverride(mk);
+  return (override !== null && !isNaN(override)) ? override : getDefaultCarryOver(year, month);
+}
+function commitCarryOverInput(inputEl) {
+  const mk  = monthKey();
+  const val = inputEl.value.trim();
+  if (val === "") {
+    localStorage.removeItem(`thikana_carryover_${mk}`);
+    toast("Reverted to auto-calculated carry-over", "success");
+  } else {
+    save(`thikana_carryover_${mk}`, parseFloat(val) || 0);
+    toast("Carried-over balance updated ✓", "success");
+  }
+  renderCumulativeBar();
+}
+
+// ══════════════════════════════════════════
+//  OWNERS TAB
+// ══════════════════════════════════════════
+function renderOwners() {
+  const mk       = monthKey();
+  const payments = getPayments(mk);
+  const gasAmts  = getGasAmounts(mk);
+  const tbody    = document.getElementById("ownersTableBody");
+  tbody.innerHTML = "";
+
+  ROWS.forEach(row => {
+    const key      = row.key;
+    const pay      = payments[key] || { service: false, gas: false };
+    const gasAmt   = gasAmts[key]  || "";
+    const bothPaid = pay.service && pay.gas;
+    const serviceAmt = SERVICE_CHARGE * row.units;
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><span class="flat-num">${row.code}</span></td>
+      <td><span class="owner-name" title="Double-click to rename" data-flat="${key}">${escHtml(owners[key]||row.code)}</span></td>
+      <td>
+        <div class="service-cell">
+          <label class="pay-toggle ${pay.service?'paid':'unpaid'}" data-flat="${key}" data-type="service">
+            <span class="toggle-box">${pay.service?'✓':'✗'}</span>
+          </label>
+          <span class="service-fixed">৳ ${fmtNum(serviceAmt)}${row.units>1?` (×${row.units})`:''}</span>
+        </div>
+      </td>
+      <td>
+        <div class="gas-cell">
+          <label class="pay-toggle ${pay.gas?'paid':'unpaid'}" data-flat="${key}" data-type="gas">
+            <span class="toggle-box">${pay.gas?'✓':'✗'}</span>
+          </label>
+          <input class="gas-amount-input" type="number" min="0" placeholder="৳ amount"
+            data-flat="${key}" value="${gasAmt}" title="Enter gas bill amount" />
+        </div>
+      </td>
+      <td>
+        <span class="status-pill ${bothPaid?'pill-clear':(pay.service||pay.gas?'pill-due':'pill-overdue')}">
+          ${bothPaid?'Clear':(pay.service||pay.gas?'Partial':'Due')}
+        </span>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Payment toggles
+  tbody.querySelectorAll(".pay-toggle").forEach(el => {
+    el.addEventListener("click", () => {
+      const key = el.dataset.flat, type = el.dataset.type;
+      const mk  = monthKey();
+      const pay = getPayments(mk);
+      if (!pay[key]) pay[key] = {service:false, gas:false};
+      pay[key][type] = !pay[key][type];
+      savePayments(mk, pay);
+      renderOwners();
+      const st = pay[key][type];
+      toast(owners[key] + " — " + (type==="service"?"Service":"Gas") + (st?" paid ✓":" marked unpaid"), st?"success":"warn");
+    });
+  });
+
+  // Gas amount inputs
+  tbody.querySelectorAll(".gas-amount-input").forEach(inp => {
+    const commitGas = () => {
+      const key = inp.dataset.flat;
+      const mk  = monthKey();
+      const gas = getGasAmounts(mk);
+      const val = parseFloat(inp.value) || 0;
+      gas[key]  = val > 0 ? val : "";
+      saveGasAmounts(mk, gas);
+      renderSavingsStrip();
+      renderCumulativeBar();
+    };
+    inp.addEventListener("change", commitGas);
+    inp.addEventListener("blur",   commitGas);
+    inp.addEventListener("keydown", e => { if(e.key==="Enter") inp.blur(); });
+  });
+
+  // Owner name editing (double-click to rename)
+  tbody.querySelectorAll(".owner-name").forEach(el => {
+    el.addEventListener("dblclick", function handler() {
+      const key   = el.dataset.flat;
+      const input = document.createElement("input");
+      input.className = "owner-name-input";
+      input.value     = owners[key] || key;
+      el.replaceWith(input);
+      input.focus(); input.select();
+      const done = () => {
+        const newName = input.value.trim() || key;
+        owners[key]  = newName;
+        save("thikana_owners", owners);
+        const span   = document.createElement("span");
+        span.className   = "owner-name";
+        span.dataset.flat = key;
+        span.title       = "Double-click to rename";
+        span.textContent = newName;
+        input.replaceWith(span);
+        span.addEventListener("dblclick", handler);
+        toast("Owner name updated", "success");
+      };
+      input.addEventListener("blur", done);
+      input.addEventListener("keydown", e => {
+        if(e.key==="Enter") input.blur();
+        if(e.key==="Escape"){ input.value=owners[key]||key; input.blur(); }
+      });
+    });
+  });
+
+  // Footer total row — "collected" total reflects Service Charge only
+  // (Gas Bill is a pass-through utility cost, not building income, so it's
+  // shown for reference in its own column but excluded from the collected total)
+  const footer = document.getElementById("ownersTableFooter");
+  let totalService = 0, totalGas = 0;
+  ROWS.forEach(row => {
+    const p = payments[row.key] || {};
+    if (p.service) totalService += SERVICE_CHARGE * row.units;
+    if (p.gas) totalGas += parseFloat(gasAmts[row.key]) || 0;
+  });
+  footer.innerHTML = `
+  <tr style="font-weight:bold;background:#1A1A1A;color:white;">
+    <td>TOTAL</td>
+    <td></td>
+    <td>৳ ${fmtNum(totalService)}</td>
+    <td>৳ ${fmtNum(totalGas)}</td>
+    <td style="font-size:11px;letter-spacing:0.3px;">Collected: ৳ ${fmtNum(totalService)}</td>
+  </tr>`;
+
+  renderSummaryBar(payments);
+  renderSavingsStrip();
+  renderCumulativeBar();
+}
+
+function renderSummaryBar(payments) {
+  const mk  = monthKey();
+  const pay = payments || getPayments(mk);
+  let totalUnits = 0, serviceUnits = 0, gasUnits = 0, dueUnits = 0;
+  ROWS.forEach(row => {
+    totalUnits += row.units;
+    const p = pay[row.key] || {};
+    if (p.service) serviceUnits += row.units;
+    if (p.gas) gasUnits += row.units;
+    if (!p.service || !p.gas) dueUnits += row.units;
+  });
+  document.getElementById("ownerSummary").innerHTML = `
+    <div class="sum-card sc-total">
+      <div class="label">Total Flats</div>
+      <div class="value">${totalUnits}</div>
+    </div>
+    <div class="sum-card sc-service">
+      <div class="label">Service Paid</div>
+      <div class="value">${serviceUnits}</div>
+    </div>
+    <div class="sum-card sc-gas">
+      <div class="label">Gas Paid</div>
+      <div class="value">${gasUnits}</div>
+    </div>
+    <div class="sum-card sc-due">
+      <div class="label">Flats with Due</div>
+      <div class="value">${dueUnits}</div>
+    </div>
+  `;
+}
+
+function renderSavingsStrip() {
+  const mk         = monthKey();
+  const serviceInc = calcMonthServiceIncome(mk);
+  const gasInc     = calcMonthGasIncome(mk);
+  const expense    = calcMonthExpense(mk);
+  const net        = serviceInc - expense; // savings basis = service charge only
+  const cls        = net >= 0 ? "positive" : "negative";
+  document.getElementById("savingsStrip").innerHTML = `
+    <div class="sav-card sc-income">
+      <div class="label">Total Service Charge Collected</div>
+      <div class="value">৳ ${fmtNum(serviceInc)}</div>
+      <div class="sub">Gas Bill collected separately: ৳${fmtNum(gasInc)} (not counted here)</div>
+    </div>
+    <div class="sav-card sc-expense">
+      <div class="label">Total Expense</div>
+      <div class="value">৳ ${fmtNum(expense)}</div>
+      <div class="sub">All sectors this month</div>
+    </div>
+    <div class="sav-card sc-net">
+      <div class="label">This Month's Savings</div>
+      <div class="value ${cls}">৳ ${fmtNum(net)}</div>
+      <div class="sub">Service ৳${fmtNum(serviceInc)} − Expense ৳${fmtNum(expense)} · ${net>=0?"Surplus":"Deficit"}</div>
+    </div>
+  `;
+}
+
+function renderCumulativeBar() {
+  const carryOver     = getCarryOverValue(currentYear, currentMonth);
+  const thisMonthNet  = calcMonthSavings(monthKey());
+  const totalWithThis = carryOver + thisMonthNet;
+  const mk            = monthKey();
+  const isOverridden  = getCarryOverOverride(mk) !== null;
+
+  document.getElementById("cumulativeBar").innerHTML = `
+    <div>
+      <div class="c-label">Carried Over from Previous Month ${isOverridden?'<span class="carryover-edit-tag">edited</span>':''}</div>
+      <div class="carryover-input-wrap">
+        <span class="carryover-currency">৳</span>
+        <input type="text" class="carryover-input" id="carryOverInput" value="${carryOver}" />      </div>
+      <div class="c-note">Auto-pulled from prior months · type a new value to override</div>
+    </div>
+    <div style="text-align:right">
+      <div class="c-label">Running Total incl. This Month</div>
+      <div class="c-val">৳ ${fmtNum(totalWithThis)}</div>
+      <div class="c-note">Carried Over + (Service Charge − Expense) for ${MONTHS[currentMonth]} ${currentYear}</div>
+    </div>
+  `;
+  const inp = document.getElementById("carryOverInput");
+  inp.addEventListener("blur", () => commitCarryOverInput(inp));
+  inp.addEventListener("keydown", e => { if(e.key==="Enter") inp.blur(); });
+}
+
+function renderExpenseList() {
+  const mk  = monthKey();
+  const exp = getExpenses(mk);
+  let total = 0;
+
+  let html = `
+  <table class="ledger-table">
+    <thead>
+      <tr>
+        <th>Sector</th>
+        <th>Description</th>
+        <th>Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+  `;
+  let hasAny = false;
+  sectors.forEach(sector => {
+    (exp[sector.id] || []).forEach(item => {
+      hasAny = true;
+      total += Number(item.amount || 0);
+      html += `
+      <tr>
+        <td>${sector.icon} ${escHtml(sector.name)}</td>
+        <td style="font-family:var(--sans)">${escHtml(item.desc)}</td>
+        <td>৳ ${fmtNum(item.amount)}</td>
+      </tr>`;
+    });
+  });
+  if (!hasAny) {
+    html += `<tr><td colspan="3" style="font-family:var(--sans);color:var(--ink-muted);text-align:center;padding:20px 0;">No expenses recorded for ${MONTHS[currentMonth]} ${currentYear} yet.</td></tr>`;
+  }
+  html += `
+    </tbody>
+    <tfoot>
+      <tr style="font-weight:bold;background:#1A1A1A;color:white;">
+        <td colspan="2">TOTAL EXPENSE</td>
+        <td>৳ ${fmtNum(total)}</td>
+      </tr>
+    </tfoot>
+  </table>`;
+
+  document.getElementById("expenseListTable").innerHTML = html;
+}
+
+document.addEventListener("click", function(e){
+  if (e.target && e.target.id === "excelBtn") exportExcel();
+});
+
+function exportExcel() {
+  const mk = monthKey();
+  const payments = getPayments(mk);
+  const gas = getGasAmounts(mk);
+
+  const serviceIncome     = calcMonthServiceIncome(mk);
+  const gasIncome         = calcMonthGasIncome(mk);
+  const totalExpense      = calcMonthExpense(mk);
+  const thisMonthSavings  = serviceIncome - totalExpense; // service-only basis
+  const carriedOver       = getCarryOverValue(currentYear, currentMonth);
+  const runningBalance    = carriedOver + thisMonthSavings;
+
+  let csv =
+`THIKANA BUILDING LEDGER
+Month,${MONTHS[currentMonth]} ${currentYear}
+
+Flat,Owner,Service Charge,Gas Bill,Total
+`;
+
+  ROWS.forEach(row => {
+    const p = payments[row.key] || {};
+    const service = p.service ? SERVICE_CHARGE * row.units : 0;
+    const gasBill = p.gas ? (parseFloat(gas[row.key]) || 0) : 0;
+    const owner = String(owners[row.key] || row.code).replace(/"/g, '""');
+    csv += `"${row.code}","${owner}",${service},${gasBill},${service + gasBill}\n`;
+  });
+  csv += `,,${serviceIncome},${gasIncome},${serviceIncome + gasIncome}\n`;
+  csv += `,,Collected (Service Charge Only):,${serviceIncome}\n`;
+
+  csv += `
+
+EXPENSE LIST
+
+Sector,Description,Amount
+`;
+  sectors.forEach(sector => {
+    (getExpenses(mk)[sector.id] || []).forEach(item => {
+      const desc = String(item.desc || "").replace(/"/g, '""');
+      csv += `"${sector.name}","${desc}",${item.amount}\n`;
+    });
+  });
+  csv += `,,Total: ${totalExpense}\n`;
+
+  csv += `
+
+SUMMARY
+
+Carried Over From Previous Month,${carriedOver}
+This Month Service Charge Income,${serviceIncome}
+This Month Gas Bill Income (not counted in savings),${gasIncome}
+This Month Expense,${totalExpense}
+This Month Savings (Service - Expense),${thisMonthSavings}
+Running Balance,${runningBalance}
+`;
+
+  const blob = new Blob([csv], {type:"text/csv;charset=utf-8;"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `${MONTHS[currentMonth]}-${currentYear}-ledger.csv`;
+  link.click();
+  toast("Excel (CSV) file downloaded ✓", "success");
+}
+
+// ─── DUE MODAL ───
+document.getElementById("dueBtn").addEventListener("click", () => {
+  const mk  = monthKey();
+  const pay = getPayments(mk);
+  const dues = ROWS.filter(row => { const p=pay[row.key]||{}; return !p.service||!p.gas; });
+  document.getElementById("dueCount").textContent = dues.reduce((s,r)=>s+r.units,0);
+  const body = document.getElementById("dueModalBody");
+  if (dues.length === 0) {
+    body.innerHTML = `<div class="no-due">All flats are clear for ${MONTHS[currentMonth]} ${currentYear}!</div>`;
+  } else {
+    body.innerHTML = dues.map(row => {
+      const p = pay[row.key] || {};
+      const tags = [];
+      if (!p.service) tags.push(`<span class="due-tag tag-service">Service Charge</span>`);
+      if (!p.gas)     tags.push(`<span class="due-tag tag-gas">Gas Bill</span>`);
+      return `<div class="due-item">
+        <span class="due-flat">${row.code}</span>
+        <span class="due-name">${escHtml(owners[row.key]||row.code)}</span>
+        <span class="due-tags">${tags.join('')}</span>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById("dueModal").classList.add("open");
+});
+document.getElementById("closeModal").addEventListener("click", () => document.getElementById("dueModal").classList.remove("open"));
+document.getElementById("dueModal").addEventListener("click", e => { if(e.target===document.getElementById("dueModal")) document.getElementById("dueModal").classList.remove("open"); });
+
+// ══════════════════════════════════════════
+//  EXPENSE TAB
+// ══════════════════════════════════════════
+function renderExpenses() {
+  const mk      = monthKey();
+  const expData = getExpenses(mk);
+  const grid    = document.getElementById("expenseGrid");
+  grid.innerHTML = "";
+  let grandTotal = 0;
+
+  sectors.forEach(sector => {
+    const entries     = expData[sector.id] || [];
+    const sectorTotal = entries.reduce((s,e)=>s+(parseFloat(e.amount)||0),0);
+    grandTotal += sectorTotal;
+
+    const card = document.createElement("div");
+    card.className = "expense-card";
+    card.innerHTML = `
+      <div class="expense-card-head">
+        <span class="sector-name"><span class="sector-icon">${sector.icon}</span>${escHtml(sector.name)}</span>
+        <button class="sector-del-btn" data-sid="${sector.id}" title="Remove sector">✕</button>
+      </div>
+      <div class="expense-entries">
+        ${entries.length===0?`<div style="padding:8px 0;font-size:12px;color:var(--ink-muted);font-family:var(--sans)">No entries yet.</div>`:""}
+        ${entries.map((e,i)=>`
+          <div class="expense-entry">
+            <span class="entry-desc" title="${escHtml(e.desc)}">${escHtml(e.desc)}</span>
+            <span class="entry-amount">৳ ${fmtNum(e.amount)}</span>
+            <button class="entry-del" data-sid="${sector.id}" data-idx="${i}" title="Delete">✕</button>
+          </div>`).join('')}
+      </div>
+      <div class="add-entry-row">
+        <input class="inp-desc"   type="text"   placeholder="Description" maxlength="60" />
+        <input class="inp-amount" type="number" placeholder="৳ Amount"    min="0" />
+        <button class="btn btn-outline btn-sm" data-add="${sector.id}">Add</button>
+      </div>
+      <div class="expense-card-foot">
+        <span class="card-total-label">Subtotal</span>
+        <span class="card-total-val">৳ ${fmtNum(sectorTotal)}</span>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  document.getElementById("grandTotal").textContent = "৳ " + fmtNum(grandTotal);
+  renderExpenseList();
+
+  grid.querySelectorAll("[data-add]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const sid       = btn.dataset.add;
+      const card      = btn.closest(".expense-card");
+      const descInput = card.querySelector(".inp-desc");
+      const amtInput  = card.querySelector(".inp-amount");
+      const desc      = descInput.value.trim();
+      const amount    = parseFloat(amtInput.value);
+      if (!desc)               { toast("Please enter a description","warn"); descInput.focus(); return; }
+      if (!amount || amount<=0){ toast("Please enter a valid amount","warn"); amtInput.focus(); return; }
+      const mk  = monthKey();
+      const exp = getExpenses(mk);
+      if (!exp[sid]) exp[sid] = [];
+      exp[sid].push({desc,amount});
+      saveExpenses(mk,exp);
+      descInput.value=""; amtInput.value="";
+      renderExpenses();
+      renderSavingsStrip();
+      renderCumulativeBar();
+      toast("Entry added ✓","success");
+    });
+    const card = btn.closest(".expense-card");
+    card.querySelectorAll("input").forEach(inp=>{
+      inp.addEventListener("keydown",e=>{ if(e.key==="Enter") btn.click(); });
+    });
+  });
+
+  grid.querySelectorAll(".entry-del").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const sid = btn.dataset.sid, idx = parseInt(btn.dataset.idx);
+      const mk  = monthKey(), exp = getExpenses(mk);
+      exp[sid].splice(idx,1);
+      saveExpenses(mk,exp);
+      renderExpenses();
+      renderSavingsStrip();
+      renderCumulativeBar();
+    });
+  });
+
+  grid.querySelectorAll(".sector-del-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if(!confirm("Remove this sector? All its entries will be deleted.")) return;
+      const sid = btn.dataset.sid;
+      sectors   = sectors.filter(s=>s.id!==sid);
+      save("thikana_sectors",sectors);
+      const mk=monthKey(), exp=getExpenses(mk);
+      delete exp[sid];
+      saveExpenses(mk,exp);
+      renderExpenses();
+      renderSavingsStrip();
+      renderCumulativeBar();
+      toast("Sector removed","warn");
+    });
+  });
+}
+
+document.getElementById("addSectorBtn").addEventListener("click", () => {
+  const name = document.getElementById("sectorNameInput").value.trim();
+  const icon = document.getElementById("sectorEmoji").value;
+  if (!name) { toast("Enter a sector name","warn"); return; }
+  if (sectors.find(s=>s.name.toLowerCase()===name.toLowerCase())) { toast("Sector already exists","warn"); return; }
+  sectors.push({ id:"s"+Date.now(), name, icon });
+  save("thikana_sectors",sectors);
+  document.getElementById("sectorNameInput").value="";
+  renderExpenses();
+  toast("Sector added: "+name,"success");
+});
+document.getElementById("sectorNameInput").addEventListener("keydown",e=>{ if(e.key==="Enter") document.getElementById("addSectorBtn").click(); });
+
+// ══════════════════════════════════════════
+//  PDF EXPORT
+// ══════════════════════════════════════════
+document.getElementById("pdfBtn").addEventListener("click", () => {
+  const mk      = monthKey();
+  const expData = getExpenses(mk);
+  const title   = `Expense Report — ${MONTHS[currentMonth]} ${currentYear}`;
+  document.getElementById("pdfModalTitle").textContent = title;
+
+  let grandTotal = 0;
+  let html = `
+    <div style="font-family:var(--mono);font-size:12px;color:var(--ink-muted);margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(--ink);">
+      <strong style="font-size:16px;color:var(--ink);font-family:var(--sans)">ঠিকানা Building</strong><br/>
+      ${title}
+    </div>
+  `;
+
+  sectors.forEach(sector => {
+    const entries = expData[sector.id] || [];
+    if (entries.length === 0) return;
+    const sub = entries.reduce((s,e)=>s+(parseFloat(e.amount)||0),0);
+    grandTotal += sub;
+    html += `<div class="pdf-section-title">${sector.icon} ${escHtml(sector.name)}</div>`;
+    html += entries.map(e=>`
+      <div class="pdf-entry-row">
+        <span class="pdf-entry-desc">${escHtml(e.desc)}</span>
+        <span class="pdf-entry-amt">৳ ${fmtNum(e.amount)}</span>
+      </div>`).join('');
+    html += `<div class="pdf-subtotal"><span>Subtotal</span><span>৳ ${fmtNum(sub)}</span></div>`;
+  });
+
+  html += `
+    <div class="pdf-grand">
+      <span>TOTAL EXPENSES</span>
+      <span>৳ ${fmtNum(grandTotal)}</span>
+    </div>`;
+
+  const serviceInc = calcMonthServiceIncome(mk);
+  const gasInc     = calcMonthGasIncome(mk);
+  const netSavings = serviceInc - grandTotal; // service-only basis, gas excluded
+  const carryOver  = getCarryOverValue(currentYear, currentMonth);
+  const serviceFlatsCount = ROWS.filter(r=>(getPayments(mk)[r.key]||{}).service).reduce((s,r)=>s+r.units,0);
+
+  html += `
+    <div style="margin-top:20px;padding-top:12px;border-top:1px solid var(--rule);">
+      <div class="pdf-entry-row"><span class="pdf-entry-desc">Service Charge Income (${serviceFlatsCount} flats × ৳${fmtNum(SERVICE_CHARGE)})</span><span class="pdf-entry-amt" style="color:var(--green)">৳ ${fmtNum(serviceInc)}</span></div>
+      <div class="pdf-entry-row"><span class="pdf-entry-desc">Gas Bill Income (excluded from savings)</span><span class="pdf-entry-amt" style="color:var(--ink-muted)">৳ ${fmtNum(gasInc)}</span></div>
+      <div class="pdf-entry-row"><span class="pdf-entry-desc">Total Expenses</span><span class="pdf-entry-amt" style="color:var(--red)">৳ ${fmtNum(grandTotal)}</span></div>
+      <div class="pdf-grand"><span>THIS MONTH'S SAVINGS</span><span style="color:${netSavings>=0?'var(--green)':'var(--red)'}">৳ ${fmtNum(netSavings)}</span></div>
+      <div class="pdf-entry-row" style="margin-top:8px;"><span class="pdf-entry-desc">Carried Over From Previous Month</span><span class="pdf-entry-amt">৳ ${fmtNum(carryOver)}</span></div>
+      <div class="pdf-grand"><span>RUNNING BALANCE</span><span>৳ ${fmtNum(carryOver + netSavings)}</span></div>
+    </div>`;
+
+  document.getElementById("pdfModalBody").innerHTML = html;
+  document.getElementById("pdfModal").classList.add("open");
+});
+
+document.getElementById("printBtn").addEventListener("click", () => window.print());
+document.getElementById("closePdfModal").addEventListener("click", () => document.getElementById("pdfModal").classList.remove("open"));
+document.getElementById("pdfModal").addEventListener("click", e => { if(e.target===document.getElementById("pdfModal")) document.getElementById("pdfModal").classList.remove("open"); });
+
+// ══════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtNum(n) {
+  const num = parseFloat(n)||0;
+  return num.toLocaleString('en-BD',{minimumFractionDigits:0,maximumFractionDigits:0});
+}
+function toast(msg,type="") {
+  const c=document.getElementById("toastContainer");
+  const el=document.createElement("div");
+  el.className="toast"+(type?" "+type:"");
+  el.textContent=msg;
+  c.appendChild(el);
+  setTimeout(()=>{ el.style.opacity="0"; el.style.transition="opacity 0.3s"; setTimeout(()=>el.remove(),300); },2400);
+}
+function renderAll() { renderOwners(); renderExpenses(); }
+renderAll();
+</script>
+</body>
+</html>
